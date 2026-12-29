@@ -1,0 +1,22 @@
+{
+  "name": "cnx-run-bike-backend",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env app.js",
+    "db:migrate": "node --env-file-if-exists=.env migrate.js",
+    "test": "node --env-file-if-exists=.env.test --test"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.14.5",
+    "zod": "^4.1.0"
+  }
+}

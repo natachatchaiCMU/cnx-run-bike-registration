@@ -1,0 +1,6 @@
+ALTER TABLE accounts
+  ADD COLUMN IF NOT EXISTS parent_first_name VARCHAR(80),
+  ADD COLUMN IF NOT EXISTS parent_last_name VARCHAR(80),
+  ADD COLUMN IF NOT EXISTS parent_phone VARCHAR(32),
+  ADD COLUMN IF NOT EXISTS parent_line_id VARCHAR(80),
+  ADD COLUMN IF NOT EXISTS parent_address VARCHAR(500);

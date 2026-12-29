@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+**/node_modules/
+backend/public/
+backend/test/
+docs/
+frontend/playwright-report/
+frontend/test-results/
+frontend/tests/

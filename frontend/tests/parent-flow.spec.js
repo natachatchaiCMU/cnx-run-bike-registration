@@ -1,0 +1,126 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64',
+);
+const fixturePhoto = (name) => ({ name: `${name}.png`, mimeType: 'image/png', buffer: png });
+const expectLoaded = async (image) => {
+  await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+};
+
+test('a parent can save, edit, and reuse two child profiles after signing in again', async ({ page }) => {
+  const email = `mobile-${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const heading = (name) => page.getByRole('heading', { name, exact: true });
+
+  await page.goto('/');
+  await button('สมัครนักแข่ง').click();
+  await button('สมัครสมาชิก').click();
+  await page.getByLabel('อีเมล').fill(email);
+  await page.getByLabel('รหัสผ่าน').fill(password);
+  await button('สร้างบัญชี').click();
+  await expect(heading('ข้อมูลผู้ปกครอง')).toBeVisible();
+  await page.getByLabel('ชื่อจริง').fill('ผู้ปกครอง');
+  await page.getByLabel('นามสกุล').fill('ตัวอย่าง');
+  await page.getByLabel('เบอร์โทรศัพท์').fill('081-234-5678');
+  await page.getByLabel('LINE ID (ถ้ามี)').fill('parent-demo');
+  await page.getByLabel('ที่อยู่ (ถ้ามี)').fill('ที่อยู่สมมติ');
+  await button('บันทึกข้อมูลผู้ปกครอง').click();
+  await expect(heading('เลือกนักแข่ง')).toBeVisible();
+  await expect(page.getByText('ยังไม่มีโปรไฟล์เด็กในบัญชีนี้')).toBeVisible();
+
+  async function add(nickname, firstName, birthDate, gender, team = '') {
+    await button('เพิ่มโปรไฟล์เด็ก').click();
+    await page.getByLabel('ชื่อเล่น').fill(nickname);
+    await page.getByLabel('ชื่อจริง').fill(firstName);
+    await page.getByLabel('นามสกุล').fill('ตัวอย่าง');
+    await page.getByLabel('วันเกิด').fill(birthDate);
+    await page.getByLabel(gender === 'boy' ? 'ชาย' : 'หญิง').check();
+    await page.getByLabel('ทีม (ถ้ามี)').fill(team);
+    await expect(page.getByLabel('รูปเด็ก')).toHaveAttribute('required', '');
+    await page.getByLabel('รูปเด็ก').setInputFiles(fixturePhoto(nickname));
+    await expectLoaded(page.getByRole('img', { name: `รูปของ ${nickname}` }));
+    await button('บันทึกโปรไฟล์').click();
+    await expect(button(`เลือก ${nickname}`)).toBeVisible();
+    await expect(page.getByRole('img', { name: `รูปของ ${nickname}` })).toBeVisible();
+  }
+
+  await add('เดโมหนึ่ง', 'สมมติหนึ่ง', '2022-02-28', 'girl', 'ทีมสมมติ');
+  await add('เดโมสอง', 'สมมติสอง', '2023-10-02', 'boy');
+  await button('โปรไฟล์เด็ก').click();
+  await button('แก้ไข เดโมหนึ่ง').click();
+  await page.getByLabel('ชื่อเล่น').fill('เดโมหนึ่งแก้ไข');
+  await button('บันทึกโปรไฟล์').click();
+  await expect(button('แก้ไข เดโมหนึ่งแก้ไข')).toBeVisible();
+  await expect(button('แก้ไข เดโมสอง')).toBeVisible();
+
+  await button('ข้อมูลผู้ปกครอง').click();
+  await page.getByLabel('รูปผู้ปกครอง (ถ้ามี)').setInputFiles(fixturePhoto('parent'));
+  await expectLoaded(page.getByRole('img', { name: 'รูปผู้ปกครอง' }));
+  await page.getByLabel('เบอร์โทรศัพท์').fill('089-876-5432');
+  await page.getByLabel('ที่อยู่ (ถ้ามี)').fill('ที่อยู่สมมติที่แก้ไขแล้ว');
+  await button('บันทึกข้อมูลผู้ปกครอง').click();
+  await expect(page.locator('.toast')).toHaveText('บันทึกสำเร็จ');
+  await button('ออกจากระบบ').click();
+  await expect(heading('รายการแข่งขัน')).toBeVisible();
+  await page.reload();
+  await button('สมัครนักแข่ง').click();
+  await page.getByLabel('อีเมล').fill(email);
+  await page.getByLabel('รหัสผ่าน').fill(password);
+  await page.locator('form').getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click();
+  await expect(heading('เลือกนักแข่ง')).toBeVisible();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  const initialDimensions = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(initialDimensions.scrollWidth).toBeLessThanOrEqual(initialDimensions.viewport);
+
+  await button('ข้อมูลผู้ปกครอง').click();
+  await expect(page.getByLabel('ชื่อจริง')).toHaveValue('ผู้ปกครอง');
+  await expect(page.getByLabel('นามสกุล')).toHaveValue('ตัวอย่าง');
+  await expect(page.getByLabel('เบอร์โทรศัพท์')).toHaveValue('089-876-5432');
+  await expect(page.getByLabel('LINE ID (ถ้ามี)')).toHaveValue('parent-demo');
+  await expect(page.getByLabel('ที่อยู่ (ถ้ามี)')).toHaveValue('ที่อยู่สมมติที่แก้ไขแล้ว');
+  await expect(page.getByRole('img', { name: 'รูปผู้ปกครอง' })).toBeVisible();
+  await button('รายการแข่งขัน').click();
+  await button('สมัครนักแข่ง').click();
+  await button('เลือก เดโมหนึ่งแก้ไข').click();
+  await expect(heading('CNX Run Bike สนามตัวอย่าง')).toBeVisible();
+  await expect(page.getByText('นักแข่งที่เลือก', { exact: true })).toBeVisible();
+  await expect(page.getByText('สมมติหนึ่ง ตัวอย่าง')).toBeVisible();
+  await expect(page.getByText('28 กุมภาพันธ์ 2565')).toBeVisible();
+  await expect(page.getByText('หญิง', { exact: true })).toBeVisible();
+  await expect(page.getByText('ทีมสมมติ', { exact: true })).toBeVisible();
+  await button('สลับนักแข่ง').click();
+  await button('เลือก เดโมสอง').click();
+  await expect(heading('CNX Run Bike สนามตัวอย่าง')).toBeVisible();
+  await expect(page.getByText('สมมติสอง ตัวอย่าง')).toBeVisible();
+  await expect(page.getByText('2 ตุลาคม 2566')).toBeVisible();
+  await expect(page.getByText('ชาย', { exact: true })).toBeVisible();
+  await expect(page.getByText('ทีมสมมติ', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('รอเปิดระบบเลือกรุ่นแข่งขัน')).toBeVisible();
+
+  for (const viewport of [
+    { width: 320, height: 720 },
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(viewport.width);
+  }
+
+  await button('โปรไฟล์เด็ก').click();
+  await expect(heading('โปรไฟล์เด็ก')).toBeVisible();
+  await button('ข้อมูลผู้ปกครอง').click();
+  await expect(heading('ข้อมูลผู้ปกครอง')).toBeVisible();
+  await button('รายการแข่งขัน').focus();
+  await expect(button('รายการแข่งขัน')).toBeFocused();
+});

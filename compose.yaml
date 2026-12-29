@@ -1,0 +1,52 @@
+services:
+  database:
+    image: mariadb:10.11.19
+    environment:
+      MARIADB_DATABASE: cnx_run_bike
+      MARIADB_USER: cnx_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Copy .env.docker.example to .env.docker and set DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:${DB_PORT_FORWARD:-3307}:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      APP_ORIGIN: http://localhost:${APP_PORT:-3000}
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_NAME: cnx_run_bike
+      DB_USER: cnx_app
+      DB_PASSWORD: ${DB_PASSWORD:?Copy .env.docker.example to .env.docker and set DB_PASSWORD}
+    command: ["sh", "-c", "npm run db:migrate && npm start"]
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  mariadb-data:
