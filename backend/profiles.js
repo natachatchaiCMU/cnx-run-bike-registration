@@ -2,7 +2,7 @@ const { Router } = require('express');
 const { photoUpload, validatedPhoto } = require('./photo-upload');
 const { HttpError, validate, profile, profileId } = require('./validation');
 
-const fields = `id, nickname, first_name AS firstName, last_name AS lastName,
+const fields = `id, nickname, bib_name AS bibName, first_name AS firstName, last_name AS lastName,
   birth_date AS birthDate, gender, team, photo IS NOT NULL AS hasPhoto,
   UNIX_TIMESTAMP(photo_updated_at) * 1000 AS photoVersion`;
 const notFound = () => new HttpError(404, 'ไม่พบโปรไฟล์เด็ก');
@@ -43,12 +43,12 @@ function profiles(pool) {
   router.post('/', photoUpload, async (req, res) => {
     const data = validate(profile, req.body);
     const photo = validatedPhoto(req.file, true);
-    const { nickname, firstName, lastName, birthDate, gender, team } = data;
+    const { nickname, bibName, firstName, lastName, birthDate, gender, team } = data;
     const [result] = await pool.execute(
       `INSERT INTO profiles
-       (account_id, nickname, first_name, last_name, birth_date, gender, team, photo, photo_mime, photo_updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
-      [req.account.id, nickname, firstName, lastName, birthDate, gender, team, photo.data, photo.mime],
+       (account_id, nickname, bib_name, first_name, last_name, birth_date, gender, team, photo, photo_mime, photo_updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+      [req.account.id, nickname, bibName, firstName, lastName, birthDate, gender, team, photo.data, photo.mime],
     );
     const [rows] = await pool.execute(`SELECT ${fields} FROM profiles WHERE id = ?`, [result.insertId]);
     res.status(201).json({ profile: profileRow(rows[0]) });
@@ -63,13 +63,13 @@ function profiles(pool) {
     if (!existingRows.length) throw notFound();
     const photo = validatedPhoto(req.file, !existingRows[0].hasPhoto);
     const data = validate(profile, req.body);
-    const { nickname, firstName, lastName, birthDate, gender, team } = data;
+    const { nickname, bibName, firstName, lastName, birthDate, gender, team } = data;
     const photoSql = photo ? ', photo = ?, photo_mime = ?, photo_updated_at = UTC_TIMESTAMP(3)' : '';
-    const parameters = [nickname, firstName, lastName, birthDate, gender, team];
+    const parameters = [nickname, bibName, firstName, lastName, birthDate, gender, team];
     if (photo) parameters.push(photo.data, photo.mime);
     parameters.push(id, req.account.id);
     await pool.execute(
-      `UPDATE profiles SET nickname = ?, first_name = ?, last_name = ?, birth_date = ?, gender = ?, team = ?
+      `UPDATE profiles SET nickname = ?, bib_name = ?, first_name = ?, last_name = ?, birth_date = ?, gender = ?, team = ?
        ${photoSql}
        WHERE id = ? AND account_id = ?`,
       parameters,

@@ -189,7 +189,7 @@ function eventCard(e) {
     </div></article>`;
 }
 const steps = {
-  events: () => card(`${title('CNX RUN BIKE', 'รายการแข่งขัน', 'เลือกงานแล้วสมัครด้วยโปรไฟล์เด็กที่บันทึกไว้')}${actions(button('ใบสมัครของฉัน','entries','document'))}`,true) +
+  events: () => card(`${title('CNX RUN BIKE', 'รายการแข่งขัน', 'เลือกงานแล้วสมัครด้วยโปรไฟล์นักแข่งที่บันทึกไว้')}${actions(button('ใบสมัครของฉัน','entries','document'))}`,true) +
     `<div class="event-grid">${state.events.map(eventCard).join('')}</div>`,
   roster: () => card(`${title('ตรวจสอบรายชื่อ','รายชื่อนักแข่ง',text(state.rosterEvent.name))}
     <p class="sub">แสดงเฉพาะรายชื่อที่ยืนยันแล้วและเผยแพร่ได้ ชื่อทั้งหมดในหน้านี้เป็นข้อมูลสมมติ</p>
@@ -198,11 +198,11 @@ const steps = {
     <div id="roster-results">${rosterResults(0,'')}</div>
     ${actions(button('กลับไปรายการ','events','back'),button('ใบสมัครของฉัน','entries','document'))}`,true),
   riders: () => card(`${title('สมัครนักแข่ง · 1 จาก 3','เลือกนักแข่ง',text(state.event.name))}
-    <p>บัญชีตัวอย่างมีโปรไฟล์เด็กที่บันทึกไว้แล้ว</p>
+    <p>บัญชีตัวอย่างมีโปรไฟล์นักแข่งที่บันทึกไว้แล้ว</p>
     ${state.riders.map(r=>`<div class="option"><div><strong>${text(r.name)}</strong><br><small>วันเกิด ${date(r.birth)}</small></div>${actionButton('เลือก','check',`type="button" class="primary amount" data-rider="${r.id}"`)}</div>`).join('')}
-    ${actions(button('เพิ่มโปรไฟล์เด็ก','add-rider','plus'),button('ทดลองสมัครสมาชิกใหม่','member','plus'),button('กลับไปรายการ','events','back'))}`,true),
+    ${actions(button('เพิ่มโปรไฟล์นักแข่ง','add-rider','plus'),button('ทดลองสมัครสมาชิกใหม่','member','plus'),button('กลับไปรายการ','events','back'))}`,true),
   member: () => card(`${title('บัญชีผู้ปกครอง','สมัครสมาชิก','ต้นแบบข้ามการกรอกอีเมลและรหัสผ่าน ระบบจริงออกแบบให้ใช้งานได้ทันทีโดยไม่ต้องยืนยันอีเมลหรือกรอก OTP')}
-    ${actions(button('จำลองสมัครสมาชิกและเพิ่มเด็ก','first-rider','plus',true),button('กลับไปใช้บัญชีตัวอย่าง','riders','back'))}`,true),
+    ${actions(button('จำลองสมัครสมาชิกและเพิ่มนักแข่ง','first-rider','plus',true),button('กลับไปใช้บัญชีตัวอย่าง','riders','back'))}`,true),
   'add-rider': () => {
     const birth = '2023-12-08';
     const requiredName = 'required maxlength="80"';

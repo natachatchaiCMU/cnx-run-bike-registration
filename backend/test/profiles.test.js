@@ -116,7 +116,7 @@ test('parent data persists and child profiles are scoped to the authenticated ac
       assert.deepEqual(ownerAccount.body, parentWithPhoto.body);
 
       const fixture = {
-        nickname: 'เด็กสมมติ', firstName: 'ข้อมูล', lastName: 'ทดสอบ', birthDate: '2022-02-28', gender: 'girl',
+        nickname: 'เด็กสมมติ', bibName: 'น้ำใส', firstName: 'ข้อมูล', lastName: 'ทดสอบ', birthDate: '2022-02-28', gender: 'girl',
       };
       const create = (data, options = {}) => request('/profiles', {
         method: 'POST',
@@ -131,6 +131,10 @@ test('parent data persists and child profiles are scoped to the authenticated ac
       assert.equal((await create(fixture, { mime: 'image/jpeg' })).status, 400);
       assert.equal((await create({ ...fixture, birthDate: '2022-02-29' })).status, 400);
       assert.equal((await create({ ...fixture, gender: 'unspecified' })).status, 400);
+      assert.equal((await create({ ...fixture, bibName: '' })).status, 400);
+      assert.equal((await create({ ...fixture, bibName: 'ABCDEFGHIJKLM' })).status, 400);
+      assert.equal((await create({ ...fixture, bibName: 'ชื่อ!' })).status, 400);
+      assert.equal((await create({ ...fixture, bibName: 'สมชายใจดีมากๆ' })).status, 201);
       assert.equal((await create(fixture, { requestOrigin: 'https://other.example.test' })).status, 403);
       const created = await create(fixture);
       assert.equal(created.status, 201);

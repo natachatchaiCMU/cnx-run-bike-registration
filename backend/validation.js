@@ -38,8 +38,16 @@ const parentProfile = z.object({
   address: optionalText('ที่อยู่', 500),
 });
 const todayInThailand = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', dateStyle: 'short' });
+const bibNameMaxLength = 12;
+// Thai above/below vowels and tone marks sit on a base letter, so they do not take extra space on the bib.
+const graphemeLength = (value) => [...value.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '')].length;
+const bibName = z.string({ error: 'กรุณากรอกชื่อติดป้าย' }).trim()
+  .min(1, 'กรุณากรอกชื่อติดป้าย')
+  .refine((value) => graphemeLength(value) <= bibNameMaxLength, `ชื่อติดป้ายต้องไม่เกิน ${bibNameMaxLength} ตัวอักษร`)
+  .refine((value) => /^[\u0E00-\u0E7FA-Za-z0-9 .-]+$/.test(value), 'ชื่อติดป้ายใช้ได้เฉพาะภาษาไทย ภาษาอังกฤษ ตัวเลข ช่องว่าง จุด และขีด');
 const profile = z.object({
   nickname: name('ชื่อเล่น'),
+  bibName,
   firstName: name('ชื่อจริง'),
   lastName: name('นามสกุล'),
   birthDate: z.iso.date({ error: 'กรุณากรอกวันเกิดให้ถูกต้อง' })

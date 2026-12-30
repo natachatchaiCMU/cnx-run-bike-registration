@@ -6,7 +6,7 @@ test('Thai fonts load centrally and long event names wrap at 320 pixels', async 
   await page.evaluate(() => document.fonts.ready);
 
   const heading = page.getByRole('heading', { name: 'รายการแข่งขัน', exact: true });
-  const paragraph = page.locator('.event-intro');
+  const paragraph = page.locator('.event-meta p').first();
   const register = page.getByRole('button', { name: 'สมัครนักแข่ง', exact: true });
   await expect.poll(() => heading.evaluate((element) => getComputedStyle(element).fontFamily)).toContain('Kanit');
   await expect.poll(() => paragraph.evaluate((element) => getComputedStyle(element).fontFamily)).toContain('Sarabun');
@@ -16,7 +16,7 @@ test('Thai fonts load centrally and long event names wrap at 320 pixels', async 
   expect(await page.evaluate(() => document.fonts.check('600 32px Kanit', 'รายการแข่งขัน'))).toBe(true);
   expect(await page.evaluate(() => document.fonts.check('400 16px Sarabun', 'สระและวรรณยุกต์ไทย'))).toBe(true);
 
-  const eventTitle = page.locator('.event-title h2');
+  const eventTitle = page.locator('.event-title h2').first();
   await eventTitle.evaluate((element) => {
     element.textContent = 'CNX RUN BIKE สนามทดสอบชื่อรายการแข่งขันจักรยานขาไถภาษาไทยที่ยาวเป็นพิเศษ';
   });
